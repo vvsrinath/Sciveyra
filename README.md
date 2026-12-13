@@ -6,7 +6,7 @@ Everything runs in the browser. No account, backend, paid API or AI API is requi
 
 ## Tools
 
-- **Graph Studio** — import CSV/TSV/Excel, edit data in a table, and plot line, scatter, bar, area, histogram, box, error-bar, heatmap, contour and spectrum charts. Includes dual Y axes, X/Y error bars, grouped/stacked/relative/overlay bars, histogram bin control, box-point modes, line shapes (linear, spline, step), reference lines, annotations, statistics, correlation, regression, non-linear curve fitting, outlier detection and interpolation. Save graphs/templates and export PNG, SVG, PDF, CSV or config JSON.
+- **Graph Studio** — import CSV/TSV/Excel, edit data in a table, and plot line, scatter, bar, area, histogram, box, error-bar, heatmap, contour and spectrum charts. Each imported file is fingerprinted with SHA-256 and its source metadata is kept locally (original bytes up to 32 MB). Includes dual Y axes, X/Y error bars, grouped/stacked/relative/overlay bars, histogram bin control, box-point modes, line shapes (linear, spline, step), reference lines, annotations, statistics, correlation, regression, non-linear curve fitting, outlier detection and interpolation. Save graphs/templates and export PNG, SVG, PDF, CSV or config JSON.
 - **3D Graph Studio** — interactive 3D scatter, surface and mesh plots from real XYZ data with camera presets, five colour scales, grid and reverse-colour toggles, axis summaries and PNG/PDF export. Saved 3D graphs can be reopened or deleted from the studio.
 - **Image Studio** — crop, rotate, resize, adjust brightness/contrast/grayscale and export PNG/JPEG entirely in the browser.
 - **Vector Studio** — trace high-contrast raster artwork into sanitised SVG paths with ImageTracerJS, then export or send to Figure Composer.
@@ -111,7 +111,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/GRAPHING.md`](docs/GR
 
 ## Testing
 
-The suite covers parsing, statistics, curve fitting, references, multi-source discovery adapters, drafting templates, document import/export (including a real `.docx` round trip), claim/evidence helpers, rewriting, the built-in test runner, storage, sample data, graph validation, figure building, tool-directory honesty, qualitative coding helpers and the exact public identity/links. Graph tests exercise every 2D type (`line`, `scatter`, `bar`, `area`, `histogram`, `box`, `errorbar`, `heatmap`, `contour`, `spectrum`) and every 3D type (`surface`, `mesh3d`, `scatter3d`), including error-bar alignment, fit labels, publication defaults and 3D contour/lighting/opacity controls.
+The suite covers parsing, statistics, curve fitting, references, source-file fingerprints, multi-source discovery adapters, drafting templates, document import/export (including a real `.docx` round trip), claim/evidence helpers, rewriting, the built-in test runner, storage, sample data, graph validation, figure building, tool-directory honesty, qualitative coding helpers and the exact public identity/links. Graph tests exercise every 2D type (`line`, `scatter`, `bar`, `area`, `histogram`, `box`, `errorbar`, `heatmap`, `contour`, `spectrum`) and every 3D type (`surface`, `mesh3d`, `scatter3d`), including error-bar alignment, fit labels, publication defaults and 3D contour/lighting/opacity controls.
 
 ```bash
 npm test
@@ -133,6 +133,7 @@ The app is a static single-page application. A ready-to-use Netlify configuratio
 ## Honest limitations
 
 - Sample datasets are explicitly labelled **synthetic** and must not be treated as experimental measurements.
+- A SHA-256 source fingerprint proves that the imported bytes have not changed. It does not prove the measurement is correct, that the instrument was calibrated, who created the file, or when it was created. The import timestamp is local device time. JSON backups keep fingerprints and source metadata but not the original bytes; files over 32 MB are fingerprinted without storing the bytes.
 - Writing checks are simple heuristics. They are not a grammar checker and cannot reliably detect AI-generated text.
 - Word and Google Docs support is file- and clipboard-based: SciVeyra has no Google Drive sign-in, live co-editing or Word-compatible layout engine. Headings, lists, tables, links, images, bold/italic/underline and code survive the supported subset; track changes, footnotes, endnotes, columns, text boxes, equations and complex styles may be flattened. Imported assets are embedded up to 8 MB each, and exports warn when an asset is too large.
 - Claim status uses exact text matching and saved-reference IDs; it cannot judge whether a source actually supports a claim. Review every evidence link yourself.

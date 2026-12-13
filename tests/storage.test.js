@@ -5,7 +5,7 @@ import {
 } from '../src/lib/storage.js'
 
 const stores = Object.keys(STORES)
-const backupStores = stores.filter((store) => store !== 'searchCache')
+const backupStores = stores.filter((store) => store !== 'searchCache' && store !== 'sourceFiles')
 
 beforeEach(async () => {
   for (const store of stores) await dbClear(store)
@@ -47,8 +47,25 @@ describe('backup and restore', () => {
     expect(backup.schemaVersion).toBe(SCHEMA_VERSION)
     expect(Object.keys(backup.data)).toEqual(backupStores)
     expect(backup.data.searchCache).toBeUndefined()
+    expect(backup.data.sourceFiles).toBeUndefined()
     expect(backup.data.datasets).toHaveLength(1)
     expect(backup.data.references).toHaveLength(1)
+  })
+
+  it('keeps source metadata but excludes original bytes from JSON backups', async () => {
+    await dbPut('datasets', {
+      id: 'ds_source',
+      name: 'Fingerprinted dataset',
+      sourceFile: {
+        id: 'src_1', name: 'sample.csv', mime: 'text/csv', size: 3,
+        sha256: 'a'.repeat(64), importedAt: '2026-01-01T00:00:00.000Z',
+        appVersion: '0.1.0', bytesStored: true
+      }
+    })
+    await dbPut('sourceFiles', { id: 'src_1', datasetId: 'ds_source', bytes: new Uint8Array([1, 2, 3]).buffer })
+    const backup = await exportBackup()
+    expect(backup.data.sourceFiles).toBeUndefined()
+    expect(backup.data.datasets[0].sourceFile.sha256).toHaveLength(64)
   })
 
   it('replaces existing data when restoring in replace mode', async () => {
@@ -73,6 +90,16 @@ describe('backup and restore', () => {
     await expect(importBackup({ app: 'SciVeyra', schemaVersion: 1 })).rejects.toThrow(/data object/)
     await expect(importBackup({ app: 'SciVeyra', schemaVersion: 1, data: { datasets: 'bad' } })).rejects.toThrow(/must be a list/)
     await expect(importBackup({ app: 'SciVeyra', schemaVersion: 1, data: { datasets: [{ name: 'Missing id' }] } })).rejects.toThrow(/missing "id"/)
+  })
+
+  it('drops stale source bytes when a JSON backup replaces datasets', async () => {
+    await dbPut('sourceFiles', { id: 'src_old', datasetId: 'ds_old', bytes: new Uint8Array([1, 2, 3]).buffer })
+    await importBackup({
+      app: 'SciVeyra',
+      schemaVersion: SCHEMA_VERSION,
+      data: { datasets: [{ id: 'ds_new', name: 'New' }] }
+    }, { mode: 'replace' })
+    expect(await dbGetAll('sourceFiles')).toHaveLength(0)
   })
 })
 
@@ -115,14 +142,16 @@ describe('version history', () => {
 })
 
 describe('clearing data', () => {
-  it('clears research collections and derived caches but keeps settings', async () => {
+  it('clears research collections, source bytes and derived caches but keeps settings', async () => {
     await dbPut('datasets', { id: 'ds_1', name: 'Dataset' })
     await dbPut('drafts', { id: 'draft_1', title: 'Draft' })
+    await dbPut('sourceFiles', { id: 'src_1', datasetId: 'ds_1', bytes: new Uint8Array([1, 2, 3]).buffer })
     await dbPut('searchCache', { id: 'search_1', key: 'ignored' })
     await setSetting('theme', 'dark')
     await clearAllData()
     expect(await dbGetAll('datasets')).toHaveLength(0)
     expect(await dbGetAll('drafts')).toHaveLength(0)
+    expect(await dbGetAll('sourceFiles')).toHaveLength(0)
     expect(await dbGetAll('searchCache')).toHaveLength(0)
     expect(await getSetting('theme')).toBe('dark')
   })

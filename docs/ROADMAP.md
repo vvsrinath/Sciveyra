@@ -45,8 +45,8 @@ none should be added for the current scope.
 
 | Capability | Status | Notes |
 | --- | --- | --- |
-| Raw source preservation | Missing | Only parsed rows and an in-memory `original` clone are kept. No original bytes, size or fingerprint. |
-| SHA-256 provenance | Missing | No `crypto.subtle` usage anywhere. |
+| Raw source preservation | Done (1.1) | Original bytes stored in `sourceFiles` up to 32 MB; larger files keep a fingerprint only. |
+| SHA-256 provenance | Done (1.1) | `src/lib/integrity.js` hashes imported bytes with Web Crypto; metadata kept on the dataset. |
 | Import run / source model | Missing | `Dataset` has `source` as a text label only. |
 | Instrument templates | Missing | Import is automatic; no column mapping, units, decimal/date rules, saved templates or confirmation step. |
 | Encoding / delimiter / decimal overrides | Partial | Delimiter is detected; no explicit override or encoding warning. |
@@ -64,7 +64,7 @@ none should be added for the current scope.
 | Thesis/grant presets | Partial | Writing Lab outline templates only; no verified layout presets. |
 | CSP and security headers | Missing | `netlify.toml` sets cache/content-type headers but no CSP, frame or referrer policy. |
 | Lint / format | Missing | No ESLint or Prettier configuration. |
-| Required docs | Partial | README, ARCHITECTURE, DEPLOYMENT, GRAPHING exist; CALCULATIONS, VALIDATION, SECURITY, PRIVACY, DEPENDENCIES, BUNDLE_FORMAT, CHANGELOG do not. |
+| Required docs | Partial | README, ARCHITECTURE, DEPLOYMENT, GRAPHING, SECURITY and this roadmap exist; CALCULATIONS, VALIDATION, PRIVACY, DEPENDENCIES, BUNDLE_FORMAT, CHANGELOG do not. |
 
 Two rendering paths use `dangerouslySetInnerHTML`: the Writing Lab preview and
 Vector Studio. Both need an explicit audit before a CSP is enforced.
@@ -130,7 +130,7 @@ and security headers do not break real workflows.
 
 | Slice | Work | Exit check |
 | --- | --- | --- |
-| 1.1 | Source-file preservation + SHA-256 fingerprint (first implementation slice, detailed below) | Same bytes → same digest; edited byte → different digest; UI shows source metadata |
+| 1.1 | Source-file preservation + SHA-256 fingerprint (implemented; smoke-tested) | Same bytes → same digest; edited byte → different digest; UI shows source metadata |
 | 1.2 | Import-run record: parser version, app version, warnings, row/column counts, local timestamp | Dataset audit card reconstructs how it was imported |
 | 1.3 | Import wizard: preview, delimiter/encoding/decimal/header overrides, explicit column mapping | A semicolon file with decimal commas imports correctly after confirmation |
 | 1.4 | Instrument template editor + suggestion: header signature, mapping, units, missing rules, validation rules; never auto-apply an ambiguous match | Save, reload, re-import, confirm; ambiguity asks instead of guessing |
@@ -189,7 +189,11 @@ manifest on another device.
 **Exit:** student and reviewer exchange and verify a bundle without an account
 or server.
 
-## 4. First slice — source preservation and SHA-256 (start here)
+## 4. First slice — source preservation and SHA-256 (implemented)
+
+**Status:** shipped. SHA-256 fingerprinting, source-byte preservation (≤ 32 MB),
+the provenance card, backup/restore rules, delete and clear-all cleanup, tests
+and docs all landed. See `docs/SECURITY.md` for the limitation wording.
 
 **Why first:** every later claim about provenance, reports, review bundles and
 audit depends on knowing exactly which bytes were imported. It is small,

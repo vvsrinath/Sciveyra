@@ -1,7 +1,7 @@
 import { openDB } from 'idb'
 import { nowIso } from './util.js'
 
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 export const DB_NAME = 'sciveyra'
 export const STORES = {
   datasets: 'id',
@@ -15,16 +15,21 @@ export const STORES = {
   settings: 'key',
   meta: 'key',
   versions: 'id',
-  searchCache: 'id'
+  searchCache: 'id',
+  sourceFiles: 'id'
 }
 
 const STORE_NAMES = Object.keys(STORES)
 /** Derived data that can always be rebuilt; never stored in backups. */
 export const VOLATILE_STORES = ['searchCache']
+/** Binary source blobs are not JSON-serialisable; only their metadata is backed up. */
+export const NON_JSON_STORES = ['sourceFiles']
 const HISTORY_STORES = [
   'datasets', 'graphs', 'figures', 'diagrams', 'drafts', 'references', 'assets', 'projects'
 ]
-export const BACKUP_STORES = STORE_NAMES.filter((name) => !VOLATILE_STORES.includes(name))
+export const BACKUP_STORES = STORE_NAMES.filter((name) => (
+  !VOLATILE_STORES.includes(name) && !NON_JSON_STORES.includes(name)
+))
 const MAX_VERSIONS_PER_RECORD = 12
 const MAX_VERSIONS_TOTAL = 150
 const MAX_SNAPSHOT_BYTES = 250_000
@@ -238,6 +243,10 @@ export async function importBackup(payload, { mode = 'replace' } = {}) {
   }
   const data = payload.data
   if (!data || typeof data !== 'object') throw new Error('Backup does not contain a data object.')
+
+  // JSON backups do not carry original source bytes. Clear stale blobs so a
+  // restored dataset never points at a different file's bytes.
+  if (mode === 'replace' && data.datasets !== undefined) await dbClear('sourceFiles')
 
   const counts = {}
   for (const store of BACKUP_STORES) {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  AlertTriangle, ArrowDownToLine, Check, Database, FileJson, FileText, Grid2X2,
+  AlertTriangle, ArrowDownToLine, Check, Copy, Database, FileJson, FileText, Fingerprint, Grid2X2,
   Image as ImageIcon, Plus, Save, Upload, WandSparkles
 } from 'lucide-react'
 import { Badge, Button, Callout, Field, IconButton, Input, Modal, PageHeader, Select, Spinner } from '../../components/ui'
@@ -10,13 +10,14 @@ import DataTableEditor from './DataTableEditor'
 import AnalysisPanel from './AnalysisPanel'
 import GraphSettings, { type GraphTemplate } from './GraphSettings'
 import { useApp } from '../../app/AppContext'
-import { dbDelete, dbGetAll, dbPut, getSetting, setSetting } from '../../lib/storage.js'
+import { dbDelete, dbGet, dbGetAll, dbPut, getSetting, setSetting } from '../../lib/storage.js'
 import { cloneDataset, emptyDataset, numericColumns, parseSpreadsheetFile, retypeDataset } from '../../lib/parse.js'
 import { sampleEngineDataset } from '../../lib/sampleData.js'
 import { buildPlotlyFigure, defaultConfig, normalizeConfig, regressionTrace, validateConfig } from '../../lib/graphConfig.js'
-import { downloadDatasetCSV, downloadJSON, downloadText, exportPlotly, readFileAsText, readFileAsDataURL, sanitizeSvg } from '../../lib/export.js'
+import { copyText, downloadBlob, downloadDatasetCSV, downloadJSON, downloadText, exportPlotly, readFileAsText, readFileAsDataURL, sanitizeSvg } from '../../lib/export.js'
 import { formatStat } from '../../lib/stats.js'
-import { deepClone, nowIso, slugify, uid } from '../../lib/util.js'
+import { deepClone, formatBytes, nowIso, slugify, uid } from '../../lib/util.js'
+import { MAX_SOURCE_BYTES, createSourceFileMeta, formatDigest, sha256Hex } from '../../lib/integrity.js'
 import type { Asset, Dataset, GraphConfig, GraphRecord } from '../../types'
 
 type SaveModal = { open: boolean; name: string }
@@ -50,6 +51,26 @@ export default function GraphStudio() {
   configRef.current = config
 
   const activeDataset = datasets.find((dataset) => dataset.id === activeDatasetId) || null
+  const sourceFileId = activeDataset?.sourceFile?.id || ''
+  /** Checked availability of the stored bytes; metadata is the optimistic fallback. */
+  const [sourceCheck, setSourceCheck] = useState<{ id: string; available: boolean } | null>(null)
+  const sourceAvailable = activeDataset?.sourceFile
+    ? (sourceCheck?.id === sourceFileId ? sourceCheck.available : activeDataset.sourceFile.bytesStored)
+    : false
+
+  useEffect(() => {
+    if (!sourceFileId) return
+    let cancelled = false
+    ;(async () => {
+      try {
+        const record = await dbGet('sourceFiles', sourceFileId) as { bytes?: ArrayBuffer } | null
+        if (!cancelled) setSourceCheck({ id: sourceFileId, available: Boolean(record?.bytes) })
+      } catch {
+        // Keep the metadata fallback rather than showing a false warning.
+      }
+    })()
+    return () => { cancelled = true }
+  }, [sourceFileId])
 
   const updateConfig = useCallback((patch: Partial<GraphConfig>) => {
     setConfig((current) => normalizeConfig({ ...current, ...patch }))
@@ -244,6 +265,31 @@ export default function GraphStudio() {
       const result = await parseSpreadsheetFile(file)
       const dataset = result.dataset
       dataset.original = { columns: deepClone(dataset.columns), rows: deepClone(dataset.rows) }
+      const integrityNotes: string[] = []
+      try {
+        const bytes = await file.arrayBuffer()
+        const digest = await sha256Hex(bytes)
+        const bytesStored = file.size <= MAX_SOURCE_BYTES
+        const meta = createSourceFileMeta(file, digest, { bytesStored })
+        if (bytesStored) {
+          try {
+            await dbPut('sourceFiles', {
+              id: meta.id, datasetId: dataset.id, mime: meta.mime, size: meta.size, bytes
+            })
+          } catch {
+            meta.bytesStored = false
+            integrityNotes.push('SHA-256 fingerprint recorded, but the original file bytes could not be stored (browser storage limit). Download the source file separately if you need it.')
+          }
+        } else {
+          integrityNotes.push(`This file is larger than ${formatBytes(MAX_SOURCE_BYTES)}; only its SHA-256 fingerprint was stored, not the original bytes.`)
+        }
+        dataset.sourceFile = meta
+      } catch (error) {
+        integrityNotes.push(error instanceof Error
+          ? `Source fingerprint unavailable: ${error.message}`
+          : 'Source fingerprint unavailable. The data was imported without a fingerprint.')
+      }
+      if (integrityNotes.length) dataset.warnings = [...(dataset.warnings || []), ...integrityNotes]
       await dbPut('datasets', dataset)
       setDatasets((current) => [...current, dataset])
       setActiveDatasetId(dataset.id)
@@ -255,12 +301,33 @@ export default function GraphStudio() {
       bumpRefresh()
       markSaved()
       const warnings = result.warnings?.length ? ` ${result.warnings.length} import note(s) available in the data editor.` : ''
-      notify(`Imported ${dataset.rowCount.toLocaleString()} rows × ${dataset.columnCount} columns from ${file.name}.${warnings}`, 'success')
+      const fingerprint = dataset.sourceFile ? ` SHA-256 fingerprint ${formatDigest(dataset.sourceFile.sha256)} recorded.` : ''
+      notify(`Imported ${dataset.rowCount.toLocaleString()} rows × ${dataset.columnCount} columns from ${file.name}.${warnings}${fingerprint}`, 'success')
     } catch (error) {
       notify(error instanceof Error ? error.message : 'The file could not be imported.', 'error')
     } finally {
       setImporting(false)
       if (fileInput.current) fileInput.current.value = ''
+    }
+  }
+
+  const copySourceDigest = async () => {
+    if (!activeDataset?.sourceFile) return
+    try {
+      await copyText(activeDataset.sourceFile.sha256)
+      notify('SHA-256 fingerprint copied.', 'success')
+    } catch { notify('Clipboard access failed.', 'error') }
+  }
+
+  const downloadSourceFile = async () => {
+    if (!activeDataset?.sourceFile) return
+    try {
+      const record = await dbGet('sourceFiles', activeDataset.sourceFile.id) as { bytes?: ArrayBuffer; mime?: string } | null
+      if (!record?.bytes) throw new Error('The original bytes are not stored in this browser.')
+      downloadBlob(new Blob([record.bytes], { type: record.mime || activeDataset.sourceFile.mime || 'application/octet-stream' }), activeDataset.sourceFile.name)
+      notify('Original source file downloaded.', 'success')
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'The source file could not be downloaded.', 'error')
     }
   }
 
@@ -299,6 +366,9 @@ export default function GraphStudio() {
   const deleteDataset = async () => {
     if (!activeDataset) return
     if (!window.confirm(`Delete dataset "${activeDataset.name}"? Saved graphs that use it will need the data re-imported.`)) return
+    if (activeDataset.sourceFile) {
+      try { await dbDelete('sourceFiles', activeDataset.sourceFile.id) } catch { /* metadata can still be deleted */ }
+    }
     await dbDelete('datasets', activeDataset.id)
     const remaining = datasets.filter((item) => item.id !== activeDataset.id)
     setDatasets(remaining)
@@ -497,6 +567,46 @@ export default function GraphStudio() {
             <span>{config.xLabel || 'X'} → {config.yKeys.length ? config.yKeys.map((key) => activeDataset?.columns.find((column) => column.key === key)?.name).filter(Boolean).join(', ') : 'no Y series'}</span>
           </div>
         </section>
+
+        {activeDataset?.sourceFile && <section className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-[0_8px_30px_rgba(27,49,88,.045)] dark:border-slate-800 dark:bg-slate-900" aria-label="Source file integrity">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700 dark:text-slate-200"><Fingerprint size={13} className="text-blue-500" />Source file integrity</h2>
+            <Badge tone={activeDataset.sourceFile.bytesStored && sourceAvailable ? 'green' : 'amber'}>
+              {activeDataset.sourceFile.bytesStored && sourceAvailable ? 'Fingerprint + original bytes' : 'Fingerprint only'}
+            </Badge>
+          </div>
+          <dl className="mt-2 grid gap-2 text-[10px] sm:grid-cols-2">
+            <div className="min-w-0">
+              <dt className="font-bold uppercase tracking-wide text-slate-400">File</dt>
+              <dd className="mt-0.5 break-words font-semibold text-slate-700 dark:text-slate-200">{activeDataset.sourceFile.name}</dd>
+            </div>
+            <div>
+              <dt className="font-bold uppercase tracking-wide text-slate-400">Size</dt>
+              <dd className="mt-0.5 font-semibold text-slate-700 dark:text-slate-200">{formatBytes(activeDataset.sourceFile.size)}</dd>
+            </div>
+            <div className="min-w-0 sm:col-span-2">
+              <dt className="font-bold uppercase tracking-wide text-slate-400">SHA-256</dt>
+              <dd className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                <code className="break-all rounded bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] text-slate-700 dark:bg-slate-950 dark:text-slate-300" title={activeDataset.sourceFile.sha256}>{formatDigest(activeDataset.sourceFile.sha256)}</code>
+                <Button size="sm" variant="ghost" className="!h-6 !px-1.5 !text-[9px]" onClick={copySourceDigest} icon={<Copy size={10} />}>Copy</Button>
+              </dd>
+            </div>
+            <div>
+              <dt className="font-bold uppercase tracking-wide text-slate-400">Imported (local device time)</dt>
+              <dd className="mt-0.5 font-semibold text-slate-700 dark:text-slate-200">{new Date(activeDataset.sourceFile.importedAt).toLocaleString()}</dd>
+            </div>
+            <div>
+              <dt className="font-bold uppercase tracking-wide text-slate-400">Recorded by</dt>
+              <dd className="mt-0.5 font-semibold text-slate-700 dark:text-slate-200">SciVeyra {activeDataset.sourceFile.appVersion}</dd>
+            </div>
+          </dl>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <Button size="sm" variant="secondary" onClick={downloadSourceFile} disabled={!sourceAvailable} icon={<ArrowDownToLine size={11} />}>Download original</Button>
+            <span className="text-[9px] text-slate-400">JSON backups keep the fingerprint, not the original bytes.</span>
+          </div>
+          {!sourceAvailable && <div className="mt-2"><Callout tone="warning">Original bytes are not available in this browser (oversized file, storage limit, or JSON backup restore). The fingerprint still describes the file that was imported.</Callout></div>}
+          <p className="mt-2 text-[9px] leading-relaxed text-slate-400">SHA-256 shows that these exact bytes have not changed. It does not prove the measurement is correct, the instrument was calibrated, who created the file, or when it was created. The fingerprint covers the imported file, not later edits to this dataset.</p>
+        </section>}
 
         {figure.data.length === 0 && validation.errors.length === 0 && <Callout tone="warning">No chart traces were generated. Check the selected columns and plot type.</Callout>}
 

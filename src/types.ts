@@ -6,6 +6,17 @@ export type DataValue = string | number | null
 
 export type DataRow = Record<string, DataValue>
 
+export type SourceFile = {
+  id: string
+  name: string
+  mime: string
+  size: number
+  sha256: string
+  importedAt: string
+  appVersion: string
+  bytesStored: boolean
+}
+
 export type Dataset = {
   id: string
   name: string
@@ -16,6 +27,7 @@ export type Dataset = {
   columnCount: number
   warnings: string[]
   original?: { columns: Column[]; rows: DataRow[] }
+  sourceFile?: SourceFile
   createdAt: string
   updatedAt: string
 }

@@ -181,7 +181,7 @@ export default function Settings() {
 
         <Card className="p-4">
           <h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">Backup contents</h2>
-          <p className="mt-1 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">A backup is a JSON file containing saved collections such as datasets, graphs, figures, diagrams, drafts, references, settings and assets. Volatile search-cache entries are excluded. Keep it private — it may contain unpublished research.</p>
+          <p className="mt-1 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">A backup is a JSON file containing saved collections such as datasets, graphs, figures, diagrams, drafts, references, settings and assets. Volatile search-cache entries are excluded. Original source-file bytes are not included; each dataset keeps its SHA-256 fingerprint and source metadata instead. Keep it private — it may contain unpublished research.</p>
           <Button className="mt-2" size="sm" variant="secondary" onClick={backup} disabled={busy === 'backup'} icon={<ArrowDownToLine size={12} />}>Download JSON backup</Button>
         </Card>
       </div>
