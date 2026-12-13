@@ -1,63 +1,48 @@
 import { useEffect, useMemo, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  BookOpen, ChevronRight, Compass, Download, FileImage, FileText, FlaskConical, FolderOpen, Grid2X2, History, Home,
-  Image as ImageIcon, Layers, LineChart, Mail, Menu, Network, RefreshCw, Search, Settings, ShieldCheck,
-  WandSparkles, WifiOff, X
+  ChevronRight, Command, Download, Mail, Search, Settings, ShieldCheck, WifiOff, RefreshCw, X, Menu
 } from 'lucide-react'
 import Logo from '../components/Logo'
 import { ToastStack } from '../components/ui'
 import { copyrightLine } from '../lib/siteMeta.js'
 import { useApp } from './AppContext'
 import { usePwaStatus } from './usePwaStatus'
+import { FEATURE_GROUPS, UTILITY_FEATURES, findFeature } from './featureCatalog'
+import QuickSwitch from './QuickSwitch'
 
-const groups: { title: string; items: { label: string; to: string; icon: typeof Home }[] }[] = [
-  { title: 'Workspace', items: [{ label: 'Home', to: '/home', icon: Home }, { label: 'Projects', to: '/projects', icon: FolderOpen }, { label: 'Version History', to: '/history', icon: History }, { label: 'Feature Tester', to: '/tester', icon: FlaskConical }, { label: 'Contact Developer', to: '/contact', icon: Mail }] },
-  { title: 'Data & graphs', items: [{ label: 'Graph Studio', to: '/graphs', icon: LineChart }, { label: '3D Graph Studio', to: '/three-d', icon: Layers }] },
-  { title: 'Visual tools', items: [
-    { label: 'Image Studio', to: '/images', icon: ImageIcon },
-    { label: 'Vector Studio', to: '/vector', icon: FileImage },
-    { label: 'Figure Composer', to: '/figures', icon: Grid2X2 },
-    { label: 'Diagram Studio', to: '/diagrams', icon: Network }
-  ] },
-  { title: 'Research', items: [
-    { label: 'Research Toolkit', to: '/toolkit', icon: Compass },
-    { label: 'Reference Finder', to: '/navigator', icon: Search },
-    { label: 'Reference Manager', to: '/references', icon: BookOpen },
-    { label: 'Writing Lab', to: '/writing', icon: FileText },
-    { label: 'Paragraph Rewriter', to: '/rewriter', icon: WandSparkles }
-  ] }
-]
-
-const titles: Record<string, { title: string; section: string }> = {
-  '/home': { title: 'Home', section: 'Workspace' },
-  '/projects': { title: 'Projects', section: 'Workspace' },
-  '/history': { title: 'Version History', section: 'Workspace' },
-  '/tester': { title: 'Feature Tester', section: 'Workspace' },
-  '/graphs': { title: 'Graph Studio', section: 'Data & graphs' },
-  '/three-d': { title: '3D Graph Studio', section: 'Data & graphs' },
-  '/images': { title: 'Image Studio', section: 'Visual tools' },
-  '/vector': { title: 'Vector Studio', section: 'Visual tools' },
-  '/figures': { title: 'Figure Composer', section: 'Visual tools' },
-  '/diagrams': { title: 'Diagram Studio', section: 'Visual tools' },
-  '/navigator': { title: 'Reference Finder', section: 'Research' },
-  '/references': { title: 'Reference Manager', section: 'Research' },
-  '/writing': { title: 'Writing Lab', section: 'Research' },
-  '/rewriter': { title: 'Paragraph Rewriter', section: 'Research' },
-  '/toolkit': { title: 'Research Toolkit', section: 'Research' },
-  '/contact': { title: 'Contact Developer', section: 'Workspace' },
-  '/settings': { title: 'Settings', section: 'Workspace' }
-}
+const utilityByPath = new Map(UTILITY_FEATURES.map((item) => [item.to, item]))
 
 export default function Shell() {
   const { lastSavedAt, storageReady, storageError, saveStatus } = useApp()
   const { isOffline, isInstallable, updateAvailable, install, applyUpdate } = usePwaStatus()
   const location = useLocation()
+  const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
-  const current = titles[location.pathname] || { title: 'Workspace', section: 'SciVeyra' }
+  const [switcherOpen, setSwitcherOpen] = useState(false)
+
+  const current = useMemo(() => {
+    const feature = findFeature(location.pathname)
+    if (feature) {
+      const group = FEATURE_GROUPS.find((item) => item.items.some((entry) => entry.to === feature.to))
+      return { title: feature.label, section: group?.title || 'Workspace' }
+    }
+    return { title: 'Workspace', section: 'SciVeyra' }
+  }, [location.pathname])
 
   useEffect(() => { setMobileOpen(false) }, [location.pathname])
   useEffect(() => { document.title = `SciVeyra — ${current.title}` }, [current.title])
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setSwitcherOpen((open) => !open)
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
 
   const savedLabel = useMemo(() => {
     if (!lastSavedAt) return 'Local-first'
@@ -87,14 +72,28 @@ export default function Shell() {
   }`
 
   const sidebar = <div className="flex h-full flex-col px-3.5 pb-3.5 pt-5">
-    <div className="flex items-center justify-between px-1 pb-6">
+    <div className="flex items-center justify-between px-1 pb-5">
       <Logo to="/home" />
       <button type="button" className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 lg:hidden" onClick={() => setMobileOpen(false)} aria-label="Close navigation"><X size={18} /></button>
     </div>
 
-    <nav className="flex-1 space-y-5 overflow-y-auto pb-4" aria-label="Workspace navigation">
-      {groups.map((group) => <div key={group.title}>
-        <div className="px-3 pb-2 text-[9.5px] font-extrabold uppercase tracking-[0.18em] text-slate-400">{group.title}</div>
+    <button
+      type="button"
+      onClick={() => setSwitcherOpen(true)}
+      className="glass-chip mb-4 flex h-9 w-full items-center gap-2 rounded-xl border-slate-200 px-3 text-left text-[11.5px] font-semibold text-slate-500 transition hover:border-blue-200 hover:bg-blue-50/60 hover:text-blue-700"
+      aria-label="Quick switch tools"
+    >
+      <Search size={14} className="shrink-0 text-slate-400" />
+      <span className="flex-1 truncate">Find a tool…</span>
+      <kbd className="hidden items-center gap-0.5 rounded border border-slate-200 bg-white px-1 py-0.5 text-[9px] font-bold text-slate-400 sm:inline-flex"><Command size={8} />K</kbd>
+    </button>
+
+    <nav className="flex-1 space-y-4 overflow-y-auto pb-4" aria-label="Workspace navigation">
+      {FEATURE_GROUPS.map((group) => <div key={group.id}>
+        <div className="flex items-baseline justify-between px-3 pb-2">
+          <span className="text-[9.5px] font-extrabold uppercase tracking-[0.18em] text-slate-400">{group.title}</span>
+          <span className="hidden text-[9px] font-semibold text-slate-300 xl:inline">{group.hint}</span>
+        </div>
         <div className="space-y-0.5">
           {group.items.map((item) => <NavLink key={item.to} to={item.to} className={({ isActive }) => navLinkClass(isActive)}>
             {({ isActive }) => <>
@@ -108,12 +107,12 @@ export default function Shell() {
     </nav>
 
     <div className="space-y-1 border-t border-slate-100 pt-3">
-      <NavLink to="/settings" className={({ isActive }) => navLinkClass(isActive)}>
+      {UTILITY_FEATURES.map((item) => <NavLink key={item.to} to={item.to} className={({ isActive }) => navLinkClass(isActive)}>
         {({ isActive }) => <>
-          <Settings size={16} className={`shrink-0 ${isActive ? 'text-blue-600' : 'text-slate-400'}`} />
-          <span>Settings</span>
+          <item.icon size={16} className={`shrink-0 ${isActive ? 'text-blue-600' : 'text-slate-400'}`} />
+          <span>{item.label}</span>
         </>}
-      </NavLink>
+      </NavLink>)}
 
       <div className="glass-subtle mt-2 rounded-2xl border-slate-200/80 bg-gradient-to-br from-white/80 to-blue-50/50 p-3">
         <div className="flex items-center gap-2">
@@ -145,9 +144,9 @@ export default function Shell() {
   return <div className="min-h-screen bg-white text-slate-800">
     {mobileOpen && <button type="button" className="fixed inset-0 z-30 bg-slate-900/25 backdrop-blur-sm lg:hidden" onClick={() => setMobileOpen(false)} aria-label="Close navigation overlay" />}
 
-    <aside className={`glass-panel fixed inset-y-0 left-0 z-40 w-[262px] rounded-none border-y-0 border-l-0 border-r border-slate-200/80 bg-white/80 shadow-none transition-transform duration-300 lg:translate-x-0 ${mobileOpen ? 'translate-x-0 shadow-[0_0_60px_rgba(15,23,42,.15)]' : '-translate-x-full'}`}>{sidebar}</aside>
+    <aside className={`glass-panel fixed inset-y-0 left-0 z-40 w-[272px] rounded-none border-y-0 border-l-0 border-r border-slate-200/80 bg-white/80 shadow-none transition-transform duration-300 lg:translate-x-0 ${mobileOpen ? 'translate-x-0 shadow-[0_0_60px_rgba(15,23,42,.15)]' : '-translate-x-full'}`}>{sidebar}</aside>
 
-    <div className="min-w-0 lg:pl-[262px]">
+    <div className="min-w-0 lg:pl-[272px]">
       <header className="glass-subtle sticky top-0 z-20 flex h-16 items-center justify-between gap-3 rounded-none border-x-0 border-t-0 border-slate-200/80 bg-white/80 px-4 md:px-7">
         <div className="flex min-w-0 items-center gap-2.5">
           <button type="button" className="rounded-xl p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><Menu size={19} /></button>
@@ -160,12 +159,19 @@ export default function Shell() {
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSwitcherOpen(true)}
+            className="glass-chip inline-flex h-9 items-center gap-2 rounded-xl border-slate-200 px-2.5 text-[11px] font-bold text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
+            aria-label="Quick switch tools"
+            title="Quick switch tools (Ctrl/Cmd+K)"
+          >
+            <Search size={15} /> <span className="hidden md:inline">Quick switch</span>
+            <kbd className="hidden items-center gap-0.5 rounded border border-slate-200 bg-white px-1 py-0.5 text-[9px] font-bold text-slate-400 lg:inline-flex"><Command size={8} />K</kbd>
+          </button>
           <span className="glass-chip hidden items-center gap-2 rounded-full border-slate-200 px-3 py-1.5 text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-slate-500 xl:flex">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_0_3px_rgba(52,211,153,.18)]" /> Local workspace
           </span>
-          <NavLink to="/toolkit" className="glass-chip hidden h-9 items-center gap-1.5 rounded-xl border-slate-200 px-3 text-[11px] font-bold text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 sm:inline-flex" title="Research Toolkit">
-            <Compass size={15} /> <span className="hidden md:inline">Toolkit</span>
-          </NavLink>
           <NavLink to="/contact" className="glass-chip inline-flex h-9 w-9 items-center justify-center rounded-xl border-slate-200 text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600" aria-label="Contact developer" title="Contact developer">
             <Mail size={16} />
           </NavLink>
@@ -193,5 +199,6 @@ export default function Shell() {
       </footer>
     </div>
     <ToastStack />
+    <QuickSwitch open={switcherOpen} onClose={() => setSwitcherOpen(false)} />
   </div>
 }

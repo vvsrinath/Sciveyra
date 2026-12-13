@@ -4,6 +4,10 @@ A local-first, browser-based scientific research and visual creation workspace b
 
 Everything runs in the browser. No account, backend, paid API or AI API is required. Research data is stored in IndexedDB and stays private to the current browser profile.
 
+## Navigation
+
+Every tool lives in one organised workspace: the sidebar groups them by task (**Workspace**, **Research & writing**, **Data & analysis**, **Figures & visuals**, **Resources & support**), with Settings and Contact pinned below. The Home page opens with the same grouped launcher, and the landing page's direct links are generated from the same catalog. Press `Ctrl`/`Cmd` + `K` (or click **Find a tool**) anywhere to search every tool by name, description or keyword and jump straight to it. The navigation catalog lives in `src/app/featureCatalog.ts`; a test keeps its routes in sync with the app.
+
 ## Tools
 
 - **Graph Studio** — import CSV/TSV/Excel, edit data in a table, and plot line, scatter, bar, area, histogram, box, error-bar, heatmap, contour and spectrum charts. Each imported file is fingerprinted with SHA-256 and its source metadata is kept locally (original bytes up to 32 MB). Includes dual Y axes, X/Y error bars, grouped/stacked/relative/overlay bars, histogram bin control, box-point modes, line shapes (linear, spline, step), reference lines, annotations, statistics, correlation, regression, non-linear curve fitting, outlier detection and interpolation. Save graphs/templates and export PNG, SVG, PDF, CSV or config JSON.
@@ -111,7 +115,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/GRAPHING.md`](docs/GR
 
 ## Testing
 
-The suite covers parsing, statistics, curve fitting, references, source-file fingerprints, multi-source discovery adapters, drafting templates, document import/export (including a real `.docx` round trip), claim/evidence helpers, rewriting, the built-in test runner, storage, sample data, graph validation, figure building, tool-directory honesty, qualitative coding helpers and the exact public identity/links. Graph tests exercise every 2D type (`line`, `scatter`, `bar`, `area`, `histogram`, `box`, `errorbar`, `heatmap`, `contour`, `spectrum`) and every 3D type (`surface`, `mesh3d`, `scatter3d`), including error-bar alignment, fit labels, publication defaults and 3D contour/lighting/opacity controls.
+The suite covers parsing, statistics, curve fitting, references, source-file fingerprints, multi-source discovery adapters, drafting templates, document import/export (including a real `.docx` round trip), claim/evidence helpers, rewriting, the built-in test runner, storage, sample data, graph validation, figure building, tool-directory honesty, qualitative coding helpers, the navigation catalog and the exact public identity/links. Graph tests exercise every 2D type (`line`, `scatter`, `bar`, `area`, `histogram`, `box`, `errorbar`, `heatmap`, `contour`, `spectrum`) and every 3D type (`surface`, `mesh3d`, `scatter3d`), including error-bar alignment, fit labels, publication defaults and 3D contour/lighting/opacity controls.
 
 ```bash
 npm test

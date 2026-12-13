@@ -2,12 +2,15 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight, ArrowUpRight, BookOpen, Check, ChevronRight, Compass, ExternalLink,
-  FileImage, FileText, FlaskConical, Grid2X2, HardDrive, Image as ImageIcon,
-  Layers, LineChart, LockKeyhole, Mail, MousePointer2, Network, Palette, Search,
-  ShieldCheck, Sparkles, WandSparkles
+  FileText, Grid2X2, HardDrive, Image as ImageIcon,
+  Layers, LineChart, LockKeyhole, Mail, MousePointer2, Palette, Search,
+  ShieldCheck, Sparkles
 } from 'lucide-react'
 import Logo from '../../components/Logo'
 import { CONTACT, DEVELOPER_NAME, copyrightLine } from '../../lib/siteMeta.js'
+import { ALL_FEATURES } from '../../app/featureCatalog'
+
+const toolLinks = ALL_FEATURES.map((feature) => ({ label: feature.label, to: feature.to, icon: feature.icon }))
 
 const stages = [
   {
@@ -109,22 +112,7 @@ const features = [
   }
 ]
 
-const toolLinks = [
-  { label: 'Graph Studio', to: '/graphs', icon: LineChart },
-  { label: '3D Studio', to: '/three-d', icon: Layers },
-  { label: 'Image Studio', to: '/images', icon: ImageIcon },
-  { label: 'Vector Studio', to: '/vector', icon: FileImage },
-  { label: 'Figure Composer', to: '/figures', icon: Grid2X2 },
-  { label: 'Diagram Studio', to: '/diagrams', icon: Network },
-  { label: 'Reference Finder', to: '/navigator', icon: Search },
-  { label: 'Reference Manager', to: '/references', icon: BookOpen },
-  { label: 'Writing Lab', to: '/writing', icon: FileText },
-  { label: 'Paragraph Rewriter', to: '/rewriter', icon: WandSparkles },
-  { label: 'Research Toolkit', to: '/toolkit', icon: Compass },
-  { label: 'Feature Tester', to: '/tester', icon: FlaskConical },
-  { label: 'Projects', to: '/projects', icon: Grid2X2 },
-  { label: 'Version History', to: '/history', icon: HardDrive }
-]
+
 
 const nativeTools = [
   'Reference Finder', 'Reference Manager', 'Graph & 3D Studio',

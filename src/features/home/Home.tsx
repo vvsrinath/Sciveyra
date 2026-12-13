@@ -1,29 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  ArrowRight, BookOpen, Compass, Database, FileImage, FileText, FlaskConical, FolderOpen, Grid2X2, HardDrive,
-  Image as ImageIcon, Layers, LineChart, Network, Search, ShieldCheck, Sparkles, WandSparkles
+  ArrowRight, BookOpen, Command, Database, FileText, FolderOpen, Grid2X2, HardDrive,
+  LineChart, Network, ShieldCheck, Sparkles
 } from 'lucide-react'
 import { Badge, Card, Spinner } from '../../components/ui'
 import { useApp } from '../../app/AppContext'
 import { dbGetAll, storageEstimate } from '../../lib/storage.js'
 import { formatBytes } from '../../lib/util.js'
+import { FEATURE_GROUPS } from '../../app/featureCatalog'
 import type { Dataset, DiagramRecord, DraftRecord, FigureRecord, GraphRecord, Reference } from '../../types'
-
-const quickTools = [
-  { title: 'Graph Studio', desc: 'Import data, plot, analyse and export', to: '/graphs', icon: LineChart, tint: 'from-blue-50 to-indigo-50 text-blue-600 ring-blue-100' },
-  { title: '3D Graph Studio', desc: 'Surface, mesh and 3D scatter', to: '/three-d', icon: Layers, tint: 'from-violet-50 to-fuchsia-50 text-violet-600 ring-violet-100' },
-  { title: 'Image Studio', desc: 'Crop, adjust and export images', to: '/images', icon: ImageIcon, tint: 'from-emerald-50 to-teal-50 text-emerald-600 ring-emerald-100' },
-  { title: 'Vector Studio', desc: 'Trace raster art into SVG', to: '/vector', icon: FileImage, tint: 'from-cyan-50 to-sky-50 text-cyan-600 ring-cyan-100' },
-  { title: 'Figure Composer', desc: 'Build multi-panel figures', to: '/figures', icon: Grid2X2, tint: 'from-orange-50 to-amber-50 text-orange-600 ring-orange-100' },
-  { title: 'Diagram Studio', desc: 'Map methods and study flows', to: '/diagrams', icon: Network, tint: 'from-cyan-50 to-sky-50 text-cyan-600 ring-cyan-100' },
-  { title: 'Research Toolkit', desc: 'Native equivalents and honest tool directory', to: '/toolkit', icon: Compass, tint: 'from-indigo-50 to-blue-50 text-indigo-600 ring-indigo-100' },
-  { title: 'Reference Finder', desc: 'Search free open-access metadata', to: '/navigator', icon: Search, tint: 'from-pink-50 to-rose-50 text-pink-600 ring-pink-100' },
-  { title: 'Reference Manager', desc: 'BibTeX/RIS library and citations', to: '/references', icon: BookOpen, tint: 'from-amber-50 to-orange-50 text-amber-600 ring-amber-100' },
-  { title: 'Writing Lab', desc: 'Drafts, outlines and claim evidence', to: '/writing', icon: FileText, tint: 'from-emerald-50 to-teal-50 text-emerald-600 ring-emerald-100' },
-  { title: 'Paragraph Rewriter', desc: 'Humanise prose without a paid AI API', to: '/rewriter', icon: WandSparkles, tint: 'from-violet-50 to-purple-50 text-violet-600 ring-violet-100' },
-  { title: 'Feature Tester', desc: 'Run built-in checks across every tool', to: '/tester', icon: FlaskConical, tint: 'from-slate-50 to-blue-50 text-blue-600 ring-blue-100' }
-]
 
 type Item = { id: string; name: string; kind: string; to: string; updatedAt: string }
 
@@ -107,14 +93,15 @@ export default function Home() {
               <Sparkles size={15} /> Open Graph Studio
             </Link>
             <Link to="/three-d" className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-[12.5px] font-bold text-slate-700 shadow-soft transition hover:-translate-y-0.5 hover:border-slate-300">
-              <Layers size={15} className="text-violet-500" /> Explore 3D
+              Explore 3D
             </Link>
             <Link to="/toolkit" className="inline-flex h-11 items-center gap-2 rounded-xl px-4 text-[12.5px] font-bold text-slate-600 transition hover:bg-white/70 hover:text-slate-900">
-              <Compass size={15} /> Toolkit
+              Toolkit
             </Link>
-            <Link to="/references" className="inline-flex h-11 items-center gap-2 rounded-xl px-4 text-[12.5px] font-bold text-slate-600 transition hover:bg-white/70 hover:text-slate-900">
-              <BookOpen size={15} /> Library
-            </Link>
+          </div>
+          <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-white/70 px-3 py-1.5 text-[10.5px] font-semibold text-slate-500">
+            <Command size={12} className="text-blue-500" />
+            Press <kbd className="rounded border border-slate-200 bg-white px-1 py-0.5 text-[9px] font-bold text-slate-500">Ctrl</kbd>/<kbd className="rounded border border-slate-200 bg-white px-1 py-0.5 text-[9px] font-bold text-slate-500">⌘</kbd> + <kbd className="rounded border border-slate-200 bg-white px-1 py-0.5 text-[9px] font-bold text-slate-500">K</kbd> anytime to jump to any tool.
           </div>
         </div>
 
@@ -128,7 +115,7 @@ export default function Home() {
               </svg>
             </div>
             <div className="absolute bottom-0 right-0 w-[224px] rotate-[3deg] rounded-2xl border border-slate-200/80 bg-white/95 p-3.5 shadow-lift backdrop-blur">
-              <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-400"><Layers size={12} className="text-violet-500" /> 3D surface</div>
+              <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-400"><Grid2X2 size={12} className="text-orange-500" /> Figures</div>
               <div className="mt-2 flex items-end gap-1">
                 {[30, 46, 38, 62, 52, 74, 60, 84, 70, 92].map((height, index) => <span key={index} className="flex-1 rounded-t bg-gradient-to-t from-indigo-200 to-violet-500" style={{ height: `${height * 0.42}px` }} />)}
               </div>
@@ -151,16 +138,36 @@ export default function Home() {
       </Link>)}
     </div>
 
-    {/* Quick tools */}
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {quickTools.map((tool) => <Link key={tool.title} to={tool.to} className="group flex items-start gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-soft transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lift">
-        <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br ring-1 ring-inset ${tool.tint}`}><tool.icon size={19} /></span>
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1 text-[13px] font-extrabold tracking-tight text-slate-800">{tool.title}<ArrowRight size={13} className="ml-auto text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-blue-500" /></span>
-          <span className="mt-1 block text-[11.5px] leading-relaxed text-slate-500">{tool.desc}</span>
-        </span>
-      </Link>)}
-    </div>
+    {/* Organised tool launcher */}
+    <section aria-labelledby="all-tools">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 id="all-tools" className="text-[15px] font-extrabold tracking-tight text-slate-900">All tools, organised by task</h2>
+          <p className="mt-0.5 text-[11px] text-slate-400">Follow the research workflow from discovery to publication, or jump straight to a tool.</p>
+        </div>
+        <Link to="/toolkit" className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:underline">Browse the toolkit <ArrowRight size={12} /></Link>
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
+        {FEATURE_GROUPS.map((group) => <Card key={group.id} className="flex flex-col p-4">
+          <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-500">{group.title}</h3>
+            <span className="text-[9.5px] font-semibold text-slate-300">{group.hint}</span>
+          </div>
+          <div className="flex-1 space-y-0.5">
+            {group.items.map((item) => <Link key={item.to} to={item.to} className="group flex items-start gap-3 rounded-xl px-2 py-2 transition hover:bg-blue-50/60">
+              <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-slate-50 text-slate-500 ring-1 ring-inset ring-slate-100 transition group-hover:bg-white group-hover:text-blue-600 group-hover:ring-blue-100">
+                <item.icon size={15} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1 text-[12px] font-bold text-slate-700 group-hover:text-blue-700">{item.label}<ArrowRight size={12} className="ml-auto text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-blue-500" /></span>
+                <span className="mt-0.5 block text-[10.5px] leading-relaxed text-slate-400">{item.desc}</span>
+              </span>
+            </Link>)}
+          </div>
+        </Card>)}
+      </div>
+    </section>
 
     {/* Recent + rail */}
     <div className="grid gap-3 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.72fr)]">

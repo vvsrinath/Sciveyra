@@ -71,6 +71,8 @@ Unknown paths redirect to `/home`. Netlify rewrites all paths to `index.html` so
 ## State and storage
 
 - `AppProvider` (`src/app/AppContext.tsx`) exposes `notify`, `markSaved`, save status, the toast stack and a `refreshToken` counter used to refresh aggregate views.
+- `src/app/featureCatalog.ts` is the single source of truth for workspace navigation. It lists every tool once (label, route, icon, description, search keywords) inside five workflow groups — Workspace, Research & writing, Data & analysis, Figures & visuals, Resources & support — plus two pinned utilities (Settings, Contact). `Shell` renders the sidebar and breadcrumbs from it, `Home` renders the grouped launcher from it, and the landing page derives its direct-link chips from it, so order and wording never drift between surfaces. `tests/featureCatalog.test.js` asserts every catalogued route exists in `App.tsx` and is unique.
+- `QuickSwitch` (`src/app/QuickSwitch.tsx`) is a portal-based command palette opened by the sidebar/header button or `Ctrl`/`Cmd`+`K`. It searches the same catalog by label, description and keywords, supports arrow/Enter/Escape keys and routes on selection. It is pure client state and touches no network or storage.
 - Each studio loads its own records on mount with `dbGetAll`. The reusable `useAutosave` hook debounces writes and reports status through `AppProvider`.
 - IndexedDB is accessed through `idb` in `src/lib/storage.js`. The database is `sciveyra`, schema version `3`.
 - Stores: `datasets`, `graphs`, `figures`, `diagrams`, `drafts`, `references`, `assets`, `projects`, `settings`, `meta`, `versions`, `searchCache`, `sourceFiles`.
