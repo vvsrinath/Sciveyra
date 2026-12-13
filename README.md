@@ -66,7 +66,7 @@ npm run preview
 
 ```text
 sciveyra-frontend/
-├── docs/                     Developer guides (architecture, graphing, deployment)
+├── docs/                     Developer guides (architecture, graphing, deployment, roadmap)
 ├── public/                   Static files copied as-is (favicon, SPA redirects)
 ├── src/
 │   ├── app/                  Application shell, providers and route table
@@ -107,7 +107,7 @@ Conventions:
 - Keep route components lazy-loaded in `src/app/App.tsx` so each studio stays in its own bundle.
 - New plot behaviour belongs in `src/lib/graphConfig.js` (builder + validation) and gets a regression test in `tests/`.
 
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/GRAPHING.md`](docs/GRAPHING.md) and [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for details.
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/GRAPHING.md`](docs/GRAPHING.md), [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) and [`docs/ROADMAP.md`](docs/ROADMAP.md) for details.
 
 ## Testing
 
